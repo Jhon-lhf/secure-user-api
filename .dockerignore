@@ -1,0 +1,7 @@
+# Like .gitignore but for Docker — prevents these from being sent to the build context.
+# Keeping the context small = faster builds.
+target/
+.git/
+.gitignore
+*.md
+.mvn/wrapper/maven-wrapper.jar

@@ -1,0 +1,41 @@
+# docker-compose defines the full environment: the API + its PostgreSQL database.
+# Running "docker-compose up --build" starts both and wires them together automatically.
+
+services:
+
+  # ── PostgreSQL database ──────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine          # lightweight official Postgres image
+    container_name: secure-api-db
+    environment:
+      POSTGRES_DB: secure_api_db
+      POSTGRES_USER: dev_user
+      POSTGRES_PASSWORD: devpass123
+    ports:
+      - "5432:5432"                    # expose to host so you can connect with DBeaver / pgAdmin
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # persist data between restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dev_user -d secure_api_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Spring Boot API ───────────────────────────────────────────────────────────
+  app:
+    build: .                           # build from the Dockerfile in this folder
+    container_name: secure-user-api
+    ports:
+      - "8080:8080"
+    environment:
+      # "db" here refers to the service name above — Docker resolves it automatically
+      DB_URL: jdbc:postgresql://db:5432/secure_api_db
+      DB_USERNAME: dev_user
+      DB_PASSWORD: devpass123
+      JWT_SECRET: 4A614E645267556B58703273357638792F423F4528482B4D6251655468576D5A
+    depends_on:
+      db:
+        condition: service_healthy     # wait for Postgres to be ready before starting the app
+
+volumes:
+  postgres_data:                       # named volume — survives "docker-compose down", deleted with "docker-compose down -v"
